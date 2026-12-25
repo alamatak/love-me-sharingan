@@ -23,7 +23,7 @@
   }
   canvas{
     display:block;position:relative;
-    filter:drop-shadow(0 0 14px rgba(190,0,0,.55)) drop-shadow(0 0 44px rgba(120,0,0,.45));
+    filter:drop-shadow(0 0 8px rgba(200,0,0,.5)) drop-shadow(0 0 26px rgba(130,0,0,.35));
   }
   @media (prefers-reduced-motion: reduce){.glow{animation:none}}
 </style>
@@ -64,11 +64,11 @@ function buildTargets(){
   var i,a,r,rr,w,u,t,base,k,ha,hr;
 
   /* outer ring */
-  for (i=0;i<520;i++){
+  for (i=0;i<640;i++){
     a = Math.random()*Math.PI*2;
     r = R + rand(-12,12);
     addT(CX+Math.cos(a)*r, CY+Math.sin(a)*r, a+Math.PI/2+rand(-0.14,0.14),
-         rand(7,14), rand(0.18,0.45), pick(COLORS));
+         rand(7,14), rand(0.22,0.52), pick(COLORS));
   }
 
   /* three tomoe: round head + tapering tail */
@@ -77,11 +77,11 @@ function buildTargets(){
     base = bases[k];
     ha = base;
     hr = R*0.40;
-    for (i=0;i<150;i++){
+    for (i=0;i<200;i++){
       a = Math.random()*Math.PI*2;
       r = Math.sqrt(Math.random())*R*0.105;
       addT(CX+Math.cos(ha)*hr + Math.cos(a)*r, CY+Math.sin(ha)*hr + Math.sin(a)*r,
-           rand(-0.7,0.7), rand(6,12), rand(0.18,0.45), pick(COLORS));
+           rand(-0.7,0.7), rand(6,12), rand(0.22,0.5), pick(COLORS));
     }
     for (i=0;i<270;i++){
       t = Math.pow(Math.random(), 0.9);

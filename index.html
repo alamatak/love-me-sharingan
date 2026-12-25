@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOVE ME</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:#000;overflow:hidden;
+    display:grid;place-items:center;
+  }
+  .glow{
+    position:fixed;left:50%;top:50%;width:80vmin;height:80vmin;
+    transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle,rgba(150,0,0,.22),rgba(90,0,0,.07) 55%,transparent 72%);
+    animation:breathe 7s ease-in-out infinite;
+  }
+  @keyframes breathe{
+    0%,100%{opacity:.5;transform:translate(-50%,-50%) scale(1)}
+    50%{opacity:.95;transform:translate(-50%,-50%) scale(1.07)}
+  }
+  canvas{
+    display:block;position:relative;
+    filter:drop-shadow(0 0 14px rgba(190,0,0,.55)) drop-shadow(0 0 44px rgba(120,0,0,.45));
+  }
+  @media (prefers-reduced-motion: reduce){.glow{animation:none}}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<canvas id="c" aria-label="LOVE ME, a sharingan eye formed from words"></canvas>
+<script>
+(function(){
+'use strict';
+var cvs = document.getElementById('c');
+var ctx = cvs.getContext('2d');
+var L = 1000, CX = 500, CY = 500, R = 355;
+var WORD = 'LOVE ME';
+var FONT = '"Arial Black",Impact,system-ui,sans-serif';
+var COLORS = ['#8c0a0a','#a10d0d','#bd1414','#d81b1b','#f02121','#ff4040'];
+var scale = 1;
+function rand(a,b){ return a + Math.random()*(b-a); }
+function pick(arr){ return arr[(Math.random()*arr.length)|0]; }
+
+function resize(){
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var s = Math.min(window.innerWidth, window.innerHeight) * 0.94;
+  cvs.style.width = s + 'px';
+  cvs.style.height = s + 'px';
+  cvs.width = Math.round(s * dpr);
+  cvs.height = Math.round(s * dpr);
+  scale = cvs.width / L;
+}
+
+var targets = [];
+function addT(x,y,rot,size,alpha,color){
+  targets.push({x:x,y:y,rot:rot,size:size,alpha:alpha,color:color});
+}
+
+function buildTargets(){
+  targets = [];
+  var i,a,r,rr,w,u,t,base,k,ha,hr;
+
+  /* outer ring */
+  for (i=0;i<520;i++){
+    a = Math.random()*Math.PI*2;
+    r = R + rand(-12,12);
+    addT(CX+Math.cos(a)*r, CY+Math.sin(a)*r, a+Math.PI/2+rand(-0.14,0.14),
+         rand(7,14), rand(0.18,0.45), pick(COLORS));
+  }
+
+  /* three tomoe: round head + tapering tail */
+  var bases = [Math.PI/2, Math.PI/2 + 2*Math.PI/3, Math.PI/2 + 4*Math.PI/3];
+  for (k=0;k<3;k++){
+    base = bases[k];
+    ha = base;
+    hr = R*0.40;
+    for (i=0;i<150;i++){
+      a = Math.random()*Math.PI*2;
+      r = Math.sqrt(Math.random())*R*0.105;
+      addT(CX+Math.cos(ha)*hr + Math.cos(a)*r, CY+Math.sin(ha)*hr + Math.sin(a)*r,
+           rand(-0.7,0.7), rand(6,12), rand(0.18,0.45), pick(COLORS));
+    }
+    for (i=0;i<270;i++){
+      t = Math.pow(Math.random(), 0.9);
+      a = base + t*1.5;
+      rr = R*0.40 + R*0.47*Math.pow(t,2.1);
+      w = R*0.105*Math.pow(1-t,0.55);
+      u = rand(-0.5,0.5);
+      r = rr + u*w*2;
+      addT(CX+Math.cos(a)*r, CY+Math.sin(a)*r, a+Math.PI/2+rand(-0.2,0.2),
+           rand(6,12), rand(0.16,0.44), pick(COLORS));
+    }
+  }
+
+  /* pupil disc + rim */
+  for (i=0;i<240;i++){
+    a = Math.random()*Math.PI*2;
+    r = Math.sqrt(Math.random())*R*0.185;
+    addT(CX+Math.cos(a)*r, CY+Math.sin(a)*r, rand(-0.6,0.6),
+         rand(5,11), rand(0.18,0.5), pick(COLORS));
+  }
+  for (i=0;i<150;i++){
+    a = Math.random()*Math.PI*2;
+    r = R*0.20 + rand(-4,4);
+    addT(CX+Math.cos(a)*r, CY+Math.sin(a)*r, a+Math.PI/2+rand(-0.18,0.18),
+         rand(5,10), rand(0.25,0.6), pick(COLORS));
+  }
+}
+
+var parts = [];
+var maxEnd = 0;
+var startTime = 0;
+var finished = false;
+var fontCache = {};
+
+function fontFor(size){
+  var fs = Math.round(size);
+  if (fs < 5) fs = 5;
+  var f = fontCache[fs];
+  if (!f){ f = '700 ' + fs + 'px ' + FONT; fontCache[fs] = f; }
+  return f;
+}
+
+function buildParticles(){
+  parts = [];
+  maxEnd = 0;
+  for (var i=0;i<targets.length;i++){
+    var tg = targets[i];
+    var ang = Math.random()*Math.PI*2;
+    var dist = rand(0.20,0.95)*L;
+    var p = {
+      sx: CX + Math.cos(ang)*dist, sy: CY + Math.sin(ang)*dist,
+      vx: rand(-24,24), vy: rand(-24,24),
+      srot: rand(-1.3,1.3), vr: rand(-0.35,0.35),
+      tx: tg.x, ty: tg.y, trot: tg.rot,
+      ssize: tg.size*rand(1.5,2.4), tsize: tg.size,
+      alpha: tg.alpha, color: tg.color,
+      delay: rand(1.2,2.6), dur: rand(2.0,3.2),
+      swirl: rand(0.35,0.95),
+      phase: rand(0,Math.PI*2), wob: rand(6,26)
+    };
+    if (p.delay + p.dur > maxEnd) maxEnd = p.delay + p.dur;
+    parts.push(p);
+  }
+}
+
+function easeOutQuint(x){ return 1 - Math.pow(1-x,5); }
+
+function swirlPoint(x,y,ang){
+  var dx = x-CX, dy = y-CY;
+  var c = Math.cos(ang), s = Math.sin(ang);
+  return [CX + dx*c - dy*s, CY + dx*s + dy*c];
+}
+
+function render(t){
+  ctx.setTransform(scale,0,0,scale,0,0);
+  ctx.clearRect(0,0,L,L);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  var allDone = true;
+  for (var i=0;i<parts.length;i++){
+    var p = parts[i];
+    var raw = (t - p.delay)/p.dur;
+    var prog = raw <= 0 ? 0 : (raw >= 1 ? 1 : raw);
+    if (prog < 1) allDone = false;
+    var e = easeOutQuint(prog);
+    var drift = t < p.delay ? t : p.delay;
+    var x0 = p.sx + p.vx*drift;
+    var y0 = p.sy + p.vy*drift;
+    var x = x0 + (p.tx - x0)*e;
+    var y = y0 + (p.ty - y0)*e;
+    var sp = swirlPoint(x,y,(1-e)*p.swirl);
+    x = sp[0]; y = sp[1];
+    var wob = (1-e)*p.wob;
+    x += Math.sin(t*2.1 + p.phase)*wob;
+    y += Math.cos(t*1.7 + p.phase*1.3)*wob;
+    var size = p.ssize + (p.tsize - p.ssize)*e;
+    var rot0 = p.srot + p.vr*drift;
+    var rotA = rot0 + (p.trot - rot0)*e;
+    ctx.globalAlpha = p.alpha * Math.min(1, t/0.7);
+    ctx.fillStyle = p.color;
+    ctx.font = fontFor(size);
+    ctx.translate(x,y);
+    ctx.rotate(rotA);
+    ctx.fillText(WORD,0,0);
+    ctx.setTransform(scale,0,0,scale,0,0);
+  }
+  ctx.globalAlpha = 1;
+  return allDone;
+}
+
+function tick(now){
+  var t = (now - startTime)/1000;
+  var done = render(t);
+  if (!done || t < maxEnd){
+    requestAnimationFrame(tick);
+  } else {
+    render(maxEnd + 1);
+    finished = true;
+  }
+}
+
+window.addEventListener('resize', function(){
+  resize();
+  if (finished) render(maxEnd + 1);
+});
+
+resize();
+buildTargets();
+buildParticles();
+startTime = performance.now();
+requestAnimationFrame(tick);
+
+})();
+</script>
+</body>
+</html>
